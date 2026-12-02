@@ -1968,8 +1968,8 @@ const processSheet = (tsvData, targetKey) => {
             if (!updatedPolicy.DEVICES[model].EXTRA) updatedPolicy.DEVICES[model].EXTRA = {};
             const ex = updatedPolicy.DEVICES[model].EXTRA;
             let ktTier = 'OVER_90K'; let uHighTier = 'OVER_95K'; let uLowTier = 'OVER_61K'; let skTier = 'OVER_99K';
-            if (model.includes('A36') || model.includes('A37')) { ktTier = 'OVER_61K'; uHighTier = 'OVER_61K'; uLowTier = 'OVER_61K'; skTier = 'OVER_50K'; }
-            else if (model.includes('A17')) { ktTier = 'OVER_33K'; uHighTier = 'OVER_33K'; uLowTier = 'OVER_33K'; skTier = 'OVER_33K'; }
+            if (model.includes('A37')) { ktTier = 'OVER_61K'; uHighTier = 'OVER_61K'; uLowTier = 'OVER_33K'; skTier = 'OVER_33K'; }
+            else if (model.includes('A18')) { ktTier = 'OVER_33K'; uHighTier = 'OVER_33K'; uLowTier = 'OVER_33K'; skTier = 'OVER_33K'; }
 
             const skChangeKey = isGalcams ? 'SK_CHANGE_GALCAMS' : 'SK_CHANGE_DOTCOM';
             const skMnpKey = isGalcams ? 'SK_MNP_GALCAMS' : 'SK_MNP_DOTCOM';
@@ -2584,7 +2584,7 @@ const parseExtraSheet = (sheetName, isGalcams) => {
               const ex = updatedPolicy.DEVICES[model].EXTRA;
               let ktTier = 'OVER_90K'; let uHighTier = 'OVER_95K'; let uLowTier = 'OVER_61K'; let skTier = 'OVER_99K';
               if (model.includes('A36') || model.includes('A37')) { ktTier = 'OVER_61K'; uHighTier = 'OVER_61K'; uLowTier = 'OVER_61K'; skTier = 'OVER_50K'; } 
-              else if (model.includes('A17')) { ktTier = 'OVER_33K'; uHighTier = 'OVER_33K'; uLowTier = 'OVER_33K'; skTier = 'OVER_33K'; }
+              else if (model.includes('A18')) { ktTier = 'OVER_33K'; uHighTier = 'OVER_33K'; uLowTier = 'OVER_33K'; skTier = 'OVER_33K'; }
 
               const skChangeKey = isGalcams ? 'SK_CHANGE_GALCAMS' : 'SK_CHANGE_DOTCOM';
               const skMnpKey = isGalcams ? 'SK_MNP_GALCAMS' : 'SK_MNP_DOTCOM';
