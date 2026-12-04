@@ -3427,9 +3427,9 @@ const plans = useMemo(() => operator === 'SK' ? PLAN_LIST_SK : (operator === 'KT
   <div className="w-px h-5 bg-gray-200 mx-1 shrink-0"></div> {/* 구분선 */}
 
   {/* 유틸리티 버튼들 (은은한 배경색과 둥근 모서리) */}
-  {operator === 'SK' && <a href="https://shop.tworld.co.kr/notice" target="_blank" className="bg-red-50 text-red-600 px-3 py-1.5 rounded-xl hover:bg-red-100 font-bold text-sm shrink-0 transition-colors">SK 공시</a>}
-  {operator === 'KT' && <a href="https://shop.kt.com/smart/supportAmtList.do" target="_blank" className="bg-blue-50 text-blue-600 px-3 py-1.5 rounded-xl hover:bg-blue-100 font-bold text-sm shrink-0 transition-colors">KT 공시</a>}
-  {operator === 'U' && <a href="https://www.lguplus.com/mobile/financing-model" target="_blank" className="bg-emerald-50 text-emerald-600 px-3 py-1.5 rounded-xl hover:bg-emerald-100 font-bold text-sm shrink-0 transition-colors">U+ 공</a>}
+  {operator === 'SK' && <a href="https://shop.tworld.co.kr/notice" target="_blank" className="bg-red-50 text-red-600 px-3 py-1.5 rounded-xl hover:bg-red-100 font-bold text-sm shrink-0 transition-colors">공시</a>}
+  {operator === 'KT' && <a href="https://shop.kt.com/smart/supportAmtList.do" target="_blank" className="bg-blue-50 text-blue-600 px-3 py-1.5 rounded-xl hover:bg-blue-100 font-bold text-sm shrink-0 transition-colors">공시</a>}
+  {operator === 'U' && <a href="https://www.lguplus.com/mobile/financing-model" target="_blank" className="bg-emerald-50 text-emerald-600 px-3 py-1.5 rounded-xl hover:bg-emerald-100 font-bold text-sm shrink-0 transition-colors">공시</a>}
 
   <a href="https://www.samsung.com/sec/smartphones/all-smartphones/?carrier-phone" target="_blank" className="bg-gray-100 text-gray-700 px-3 py-1.5 rounded-xl hover:bg-gray-200 font-bold text-sm shrink-0 transition-colors">닷컴</a>
   <button onClick={() => setShowMaintenancePopup(true)} className="bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-xl hover:bg-indigo-100 font-bold text-sm shrink-0 transition-colors">유지비</button>
