@@ -1355,28 +1355,93 @@ const imageSrc = operator === 'SK' ? skImage : (operator === 'KT' ? ktImage : uI
 
 // ------------------ 요청 양식 팝업 컴포넌트 ------------------
 function RequestFormPopup({ onClose }) {
+  const [copiedKey, setCopiedKey] = useState(null);
+
   const sections = [
-    { title: '[반품접수 양식]', content: `최초 개통일 :\n닷컴 주문번호 :\n고객명 :\n핸드폰 번호 :\n단말기 모델명 :\n일련번호 :\nCJ 송장번호 :` },
-    { title: '[상담메모 양식]', content: `#단말기&색상 :\n#요금제 :\n#약정 :\n#할부 :\n#유심&이심 :\n#특이사항 메모 : ` },
-    { title: '[OB 사유]', content: `@신청서 접수안내\n@수령방법 안내\n@신용이상\n@신청내용 상이\n@개통 중 안내\n@재고부족 안내` },	  
-    { title: '[취소 사유]', content: `@할부회선\n@신용불량\n@유지기간\n@잔여약정\n@자급제 오신청\n@단순변심\n@서류 오작성\n@가격불만\n@사은품불만\n@조건불만\n@재고부족\n@중복접수\n@신청유형변경\n@부재` },
-    { title: '[세금계산서 발행 신청양식]', content: `개인사업자 번호\n사업자 등록증 사진 (PDF 파일)\n└ hyejin1106.min@samsung.com (혜진 프로님)\n고객 이메일 주소\n발행 등록할 연락처\n\n* 통신요금 관련은 통신사 고객센터 안내` }
+    {
+      title: '[반품접수 양식]',
+      allowLineCopy: false,
+      content: `최초 개통일 :\n닷컴 주문번호 :\n고객명 :\n핸드폰 번호 :\n단말기 모델명 :\n일련번호 :\nCJ 송장번호 :`
+    },
+    {
+      title: '[상담메모 양식]',
+      allowLineCopy: true,
+      content: `#단말기&색상 :\n#요금제 :\n#약정 :\n#할부 :\n#유심&이심 :\n#특이사항 메모 : `
+    },
+    {
+      title: '[OB 사유]',
+      allowLineCopy: true,
+      content: `@신청서 접수안내\n@수령방법 안내\n@신용이상\n@신청내용 상이\n@개통 중 안내\n@재고부족 안내`
+    },
+    {
+      title: '[취소 사유]',
+      allowLineCopy: true,
+      content: `@할부회선\n@신용불량\n@유지기간\n@잔여약정\n@자급제 오신청\n@단순변심\n@서류 오작성\n@가격불만\n@사은품불만\n@조건불만\n@재고부족\n@중복접수\n@신청유형변경\n@부재`
+    },
+    {
+      title: '[세금계산서 발행 신청양식]',
+      allowLineCopy: false,
+      content: `개인사업자 번호\n사업자 등록증 사진 (PDF 파일)\n└ hyejin1106.min@samsung.com (혜진 프로님)\n고객 이메일 주소\n발행 등록할 연락처\n\n* 통신요금 관련은 통신사 고객센터 안내`
+    }
   ];
-  const handleCopy = (text) => { navigator.clipboard.writeText(text).then(() => alert('복사되었습니다.')); };
-  
+
+  const handleCopy = (text, key) => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 1200);
+    });
+  };
+
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-white p-6 rounded-lg shadow-xl relative w-full max-w-md max-h-[90vh] overflow-y-auto">
-        <button onClick={onClose} className="absolute top-3 right-3 text-gray-400 hover:text-gray-800 text-2xl leading-none">&times;</button>
+        <button ON-CLICK={onClose} className="absolute top-3 right-3 text-gray-400 hover:text-gray-800 text-2xl leading-none">&times;</button>
         <h2 className="text-xl font-bold mb-5 text-center text-gray-800">요청 양식</h2>
         <div className="space-y-6">
           {sections.map((sec, idx) => (
             <div key={idx}>
               <div className="flex justify-between items-center mb-2">
                 <h3 className="font-bold text-blue-600">{sec.title}</h3>
-                <button onClick={() => handleCopy(sec.content)} className="text-xs bg-gray-100 hover:bg-gray-200 border px-2 py-1 rounded">복사</button>
+                <button
+                  ON-CLICK={() => handleCopy(sec.content, `all-${idx}`)}
+                  className={`text-xs border px-2 py-1 rounded transition-colors ${
+                    copiedKey === `all-${idx}`
+                      ? 'bg-emerald-500 text-white border-emerald-500 font-bold'
+                      : 'bg-gray-100 hover:bg-gray-200 border-gray-200 text-gray-700'
+                  }`}
+                >
+                  {copiedKey === `all-${idx}` ? '복사됨 ✓' : '전체 복사'}
+                </button>
               </div>
-              <pre className="bg-gray-50 p-3 rounded text-sm text-gray-700 whitespace-pre-wrap font-sans border border-gray-200">{sec.content}</pre>
+
+              {sec.allowLineCopy ? (
+                <div className="bg-gray-50 px-3 py-1 rounded border border-gray-200">
+                  {sec.content.split('\n').map((line, lineIdx) => {
+                    const key = `line-${idx}-${lineIdx}`;
+                    const isCopied = copiedKey === key;
+                    return (
+                      <div
+                        key={lineIdx}
+                        className="flex justify-between items-center py-1.5 gap-2 border-b border-gray-200 last:border-b-0"
+                      >
+                        <span className="text-sm text-gray-700 font-sans break-all">{line}</span>
+                        <button
+                          ON-CLICK={() => handleCopy(line, key)}
+                          className={`text-xs border px-2 py-0.5 rounded shrink-0 transition-colors ${
+                            isCopied
+                              ? 'bg-emerald-500 text-white border-emerald-500 font-bold'
+                              : 'bg-white hover:bg-gray-100 border-gray-200 text-gray-600'
+                          }`}
+                        >
+                          {isCopied ? '복사됨 ✓' : '복사'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <pre className="bg-gray-50 p-3 rounded text-sm text-gray-700 whitespace-pre-wrap font-sans border border-gray-200">{sec.content}</pre>
+              )}
             </div>
           ))}
         </div>
@@ -1384,7 +1449,7 @@ function RequestFormPopup({ onClose }) {
     </div>
   );
 }
-
+	
 // ------------------ 닷컴 혜택 이미지 팝업 컴포넌트 ------------------
 function DeviceColorPopup({ onClose }) {
   const imageSrc = "https://img1.daumcdn.net/thumb/R1280x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdna%2FretBX%2FdJMb99WhEod%2FAAAAAAAAAAAAAAAAAAAAABszIYSSsJ_nQ8WFF8XO9ZH6qr3c85WdE3Ip4VPHSCRG%2Fimg.png%3Fcredential%3DyqXZFxpELC7KVnFOS48ylbz2pIh7yKj8%26expires%3D1798729199%26allow_ip%3D%26allow_referer%3D%26signature%3Dbxqz0a4Yz7JufANgCPyP3R1iUD8%253D"; 
