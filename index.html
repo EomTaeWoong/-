@@ -1438,11 +1438,11 @@ function RequestFormPopup({ onClose }) {
 
   return (
     <div
-      ON-CLICK={() => typeof onClose === 'function' && onClose()}
+      onClick={() => typeof onClose === 'function' && onClose()}
       className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[100] p-4"
     >
       <div
-        ON-CLICK={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
         className="bg-white rounded-lg shadow-xl relative w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden"
       >
         {/* 상단 고정 헤더 */}
@@ -1451,7 +1451,7 @@ function RequestFormPopup({ onClose }) {
           <h2 className="text-xl font-bold text-gray-800">요청 양식</h2>
           <button
             type="button"
-            ON-CLICK={() => typeof onClose === 'function' && onClose()}
+            onClick={() => typeof onClose === 'function' && onClose()}
             className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-800 text-2xl leading-none cursor-pointer"
             aria-label="닫기"
           >
@@ -1467,7 +1467,7 @@ function RequestFormPopup({ onClose }) {
                 <h3 className="font-bold text-blue-600">{sec.title}</h3>
                 <button
                   type="button"
-                  ON-CLICK={() => handleCopy(sec.content, `all-${idx}`)}
+                  onClick={() => handleCopy(sec.content, `all-${idx}`)}
                   className={`text-xs border px-2 py-1 rounded cursor-pointer transition-colors ${
                     copiedKey === `all-${idx}`
                       ? 'bg-emerald-500 text-white border-emerald-500 font-bold'
@@ -1491,7 +1491,7 @@ function RequestFormPopup({ onClose }) {
                         <span className="text-sm text-gray-700 font-sans break-all">{line}</span>
                         <button
                           type="button"
-                          ON-CLICK={() => handleCopy(line, key)}
+                          onClick={() => handleCopy(line, key)}
                           className={`text-xs border px-2 py-0.5 rounded shrink-0 cursor-pointer transition-colors ${
                             isCopied
                               ? 'bg-emerald-500 text-white border-emerald-500 font-bold'
