@@ -1356,6 +1356,18 @@ const imageSrc = operator === 'SK' ? skImage : (operator === 'KT' ? ktImage : uI
 // ------------------ 요청 양식 팝업 컴포넌트 ------------------
 function RequestFormPopup({ onClose }) {
   const [copiedKey, setCopiedKey] = useState(null);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && typeof onClose === 'function') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [onClose]);
 
   const sections = [
     {
@@ -1365,7 +1377,7 @@ function RequestFormPopup({ onClose }) {
     },
     {
       title: '[상담메모 양식]',
-      allowLineCopy: true,
+      allowLineCopy: false,
       content: `#단말기&색상 :\n#요금제 :\n#약정 :\n#할부 :\n#유심&이심 :\n#특이사항 메모 : `
     },
     {
@@ -1385,26 +1397,78 @@ function RequestFormPopup({ onClose }) {
     }
   ];
 
+  const fallbackCopy = (text) => {
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      textarea.style.top = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return ok;
+    } catch (err) {
+      return false;
+    }
+  };
+
   const handleCopy = (text, key) => {
-    navigator.clipboard.writeText(text).then(() => {
+    const markCopied = () => {
       setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 1200);
-    });
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopiedKey(null), 1200);
+    };
+
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text)
+        .then(markCopied)
+        .catch(() => {
+          if (fallbackCopy(text)) markCopied();
+          else alert('복사에 실패했습니다.');
+        });
+    } else {
+      if (fallbackCopy(text)) markCopied();
+      else alert('복사에 실패했습니다.');
+    }
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white p-6 rounded-lg shadow-xl relative w-full max-w-md max-h-[90vh] overflow-y-auto">
-        <button ON-CLICK={onClose} className="absolute top-3 right-3 text-gray-400 hover:text-gray-800 text-2xl leading-none">&times;</button>
-        <h2 className="text-xl font-bold mb-5 text-center text-gray-800">요청 양식</h2>
-        <div className="space-y-6">
+    <div
+      ON-CLICK={() => typeof onClose === 'function' && onClose()}
+      className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[100] p-4"
+    >
+      <div
+        ON-CLICK={(e) => e.stopPropagation()}
+        className="bg-white rounded-lg shadow-xl relative w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden"
+      >
+        {/* 상단 고정 헤더 */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 shrink-0">
+          <div className="w-8" />
+          <h2 className="text-xl font-bold text-gray-800">요청 양식</h2>
+          <button
+            type="button"
+            ON-CLICK={() => typeof onClose === 'function' && onClose()}
+            className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-800 text-2xl leading-none cursor-pointer"
+            aria-label="닫기"
+          >
+            &times;
+          </button>
+        </div>
+
+        {/* 스크롤 본문 */}
+        <div className="p-6 overflow-y-auto space-y-6">
           {sections.map((sec, idx) => (
             <div key={idx}>
               <div className="flex justify-between items-center mb-2">
                 <h3 className="font-bold text-blue-600">{sec.title}</h3>
                 <button
+                  type="button"
                   ON-CLICK={() => handleCopy(sec.content, `all-${idx}`)}
-                  className={`text-xs border px-2 py-1 rounded transition-colors ${
+                  className={`text-xs border px-2 py-1 rounded cursor-pointer transition-colors ${
                     copiedKey === `all-${idx}`
                       ? 'bg-emerald-500 text-white border-emerald-500 font-bold'
                       : 'bg-gray-100 hover:bg-gray-200 border-gray-200 text-gray-700'
@@ -1426,8 +1490,9 @@ function RequestFormPopup({ onClose }) {
                       >
                         <span className="text-sm text-gray-700 font-sans break-all">{line}</span>
                         <button
+                          type="button"
                           ON-CLICK={() => handleCopy(line, key)}
-                          className={`text-xs border px-2 py-0.5 rounded shrink-0 transition-colors ${
+                          className={`text-xs border px-2 py-0.5 rounded shrink-0 cursor-pointer transition-colors ${
                             isCopied
                               ? 'bg-emerald-500 text-white border-emerald-500 font-bold'
                               : 'bg-white hover:bg-gray-100 border-gray-200 text-gray-600'
