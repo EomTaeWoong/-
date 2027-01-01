@@ -106,26 +106,7 @@ const POLICY = {
     U_TIER_A_MIN: 33000,
     SK_TIER_1_MIN: 99000
   },
-  DEVICES: {
-    '폴드8 울트라 512G (사전예약)': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    '폴드8 와이드 512G (사전예약)': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    '플립8 512G (사전예약)': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    '폴드8 울트라 512G': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    '폴드8 와이드 512G': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    '플립8 512G': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    'S26 울트라 256G': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    'S26+ 256G': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    'S26 256G': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    'S26 울트라_NEW 256G': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    'S26+_NEW 256G': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    'S26_NEW 256G': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    'S26 FE': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    '폴드8 울트라 256G': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    '폴드8 와이드 256G': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    '플립8 256G': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    'A37 5G': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-    'A18 LTE': { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} },
-  }
+  DEVICES: {}
 };
 
 // =====================================================================
@@ -442,6 +423,9 @@ function formatPlanName(name) {
 }
 
 const DEVICE_LIST = CATEGORIZED_DEVICE_LIST.flatMap(group => group.devices);
+DEVICE_LIST.forEach(d => {
+  POLICY.DEVICES[d.name] = { SK_COMMON: {}, KT_COMMON: {}, U_COMMON: {}, EXTRA: {} };
+});
 
 // =====================================================================
 // 🛠️ [리팩토링] 공통 요금 정산 바인딩 함수 (지원금 추출 자동 매핑 로직)
@@ -506,18 +490,19 @@ if (operator === 'SK') {
   }
 
   // 💡 단말기에 따른 동적 요금제 기준(Threshold) 설정
+// 💡 단말기에 따른 동적 요금제 기준(Threshold) 설정
   let skThreshold = 99000; // 기본 기준은 99,000원
   if (selectedDevice.includes('A36') || selectedDevice.includes('A37')) {
     skThreshold = 50000;
-  } else if (selectedDevice.includes('A17')) {
+  } else if (selectedDevice.includes('A17') || selectedDevice.includes('A18')) {
     skThreshold = 33000;
   }
 
+  const skBlock = policyBlock ? (policyBlock.OVER_99K || policyBlock.OVER_50K || policyBlock.OVER_33K) : undefined;
   if (policyBlock) {
-    // 💡 엑셀 파싱 시 key가 'OVER_99K'로 고정되어 들어가므로 key 이름은 유지하되, 조건 비교만 skThreshold로 진행
-    if (policyBlock.OVER_99K !== undefined && selectedPlanPrice >= skThreshold) {
-      additionalSupport = policyBlock.OVER_99K.common; 
-      selectiveAdditionalSupport = policyBlock.OVER_99K.selective; 
+    if (skBlock !== undefined && selectedPlanPrice >= skThreshold) {
+      additionalSupport = skBlock.common; 
+      selectiveAdditionalSupport = skBlock.selective; 
     } else if (selectedPlanPrice < skThreshold) {
       additionalSupport = 50000; 
       selectiveAdditionalSupport = 50000;
@@ -598,19 +583,19 @@ if (operator === 'SK') {
     policyBlock = isGalcams ? extraConfig.SK_MNP_GALCAMS : extraConfig.SK_MNP_DOTCOM;
   }
 
-  // 💡 단말기에 따른 동적 요금제 기준(Threshold) 설정
+// 💡 단말기에 따른 동적 요금제 기준(Threshold) 설정
   let skThreshold = 99000; // 기본 기준은 99,000원
   if (selectedDevice.includes('A36') || selectedDevice.includes('A37')) {
     skThreshold = 50000;
-  } else if (selectedDevice.includes('A17')) {
+  } else if (selectedDevice.includes('A17') || selectedDevice.includes('A18')) {
     skThreshold = 33000;
   }
 
+  const skBlock = policyBlock ? (policyBlock.OVER_99K || policyBlock.OVER_50K || policyBlock.OVER_33K) : undefined;
   if (policyBlock) {
-    // 💡 엑셀 파싱 시 key가 'OVER_99K'로 고정되어 들어가므로 key 이름은 유지하되, 조건 비교만 skThreshold로 진행
-    if (policyBlock.OVER_99K !== undefined && selectedPlanPrice >= skThreshold) {
-      additionalSupport = policyBlock.OVER_99K.common; 
-      selectiveAdditionalSupport = policyBlock.OVER_99K.selective; 
+    if (skBlock !== undefined && selectedPlanPrice >= skThreshold) {
+      additionalSupport = skBlock.common; 
+      selectiveAdditionalSupport = skBlock.selective; 
     } else if (selectedPlanPrice < skThreshold) {
       additionalSupport = 50000; 
       selectiveAdditionalSupport = 50000;
@@ -1975,29 +1960,29 @@ initialData={{
 
 
 // ------------------ 1. 새 창(다른 모니터)으로 열어주는 마법의 포털 컴포넌트 ------------------
-function NewWindowPortal({ children, onClose, title }) {
+function NewWindowPortal({ children, onClose, title, width = 650, height = 750 }) {
   const [container] = useState(() => document.createElement('div'));
   const [newWindow, setNewWindow] = useState(null);
+  const onCloseRef = useRef(onClose);
 
   useEffect(() => {
-    // 진짜 독립된 새 창 열기 (가로 650, 세로 750 사이즈)
-    const win = window.open('', '', 'width=650,height=750,left=200,top=200');
-    
-    // 브라우저 팝업 차단에 막힌 경우
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    const win = window.open('', '', `width=${width},height=${height},left=100,top=60`);
     if (!win) {
       alert("🚨 팝업 차단이 설정되어 있습니다. 브라우저 주소창 우측에서 팝업 차단을 해제해 주세요!");
-      onClose();
+      onCloseRef.current();
       return;
     }
-    
+
     win.document.title = title;
-    
-    // 새 창에서도 Tailwind CSS가 깨지지 않도록 스크립트 주입
+
     const tailwindScript = win.document.createElement('script');
     tailwindScript.src = "https://cdn.tailwindcss.com";
     win.document.head.appendChild(tailwindScript);
 
-    // 새 창 전용 기본 스타일 주입
     const style = win.document.createElement('style');
     style.innerHTML = `
       ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -2012,26 +1997,268 @@ function NewWindowPortal({ children, onClose, title }) {
     win.document.body.appendChild(container);
     setNewWindow(win);
 
-    // 사용자가 새 창의 X 버튼을 눌러 닫을 때 메인 앱에도 알려줌 (동기화)
-    win.addEventListener('beforeunload', () => onClose());
-
-    // 메인 창이 꺼지면 새 창도 같이 꺼지도록 정리
+    win.addEventListener('beforeunload', () => onCloseRef.current());
     return () => win.close();
-  }, [container, onClose, title]);
+  }, [container, title, width, height]);
 
-  // 포털을 열어 메인 앱의 데이터를 새 창으로 전송
   return newWindow ? ReactDOM.createPortal(children, container) : null;
 }
 
-
 // ------------------ 정책 복사-붙여넣기 팝업 (DRM 우회용) ------------------
-function PolicyPastePopup({ onClose, POLICY, workerUrl, showAlert }) {
+// ------------------ 정책 직접 편집 & 복붙 겸용 팝업 ------------------
+function PolicyPastePopup({ onClose, POLICY, workerUrl, onPolicySaved }) {
+  const [mode, setMode] = useState('table'); // 'table' | 'paste'
+  const [activeTab, setActiveTab] = useState('extra_dotcom');
+  const [searchModel, setSearchModel] = useState('');
+  const [draftPolicy, setDraftPolicy] = useState(() => JSON.parse(JSON.stringify(POLICY)));
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
+  const [copiedRow, setCopiedRow] = useState(null);
+
+  // 엑셀 복붙 모드용 상태
   const [skCommon, setSkCommon] = useState('');
   const [ktCommon, setKtCommon] = useState('');
   const [uCommon, setUCommon] = useState('');
   const [extraDotcom, setExtraDotcom] = useState('');
   const [extraGalcams, setExtraGalcams] = useState('');
 
+  const modelList = useMemo(() => DEVICE_LIST.map(d => d.name), []);
+
+  const filteredModels = useMemo(() => {
+    const q = searchModel.trim().toLowerCase();
+    if (!q) return modelList;
+    return modelList.filter(m => m.toLowerCase().includes(q));
+  }, [modelList, searchModel]);
+
+  const getTierKeys = (model) => {
+    let ktTier = 'OVER_90K';
+    let uHighTier = 'OVER_95K';
+    let uLowTier = 'OVER_61K';
+    if (model.includes('A36') || model.includes('A37')) {
+      ktTier = 'OVER_61K'; uHighTier = 'OVER_61K'; uLowTier = 'OVER_33K';
+    } else if (model.includes('A17') || model.includes('A18')) {
+      ktTier = 'OVER_33K'; uHighTier = 'OVER_33K'; uLowTier = 'OVER_33K';
+    }
+    return { skTier: 'OVER_99K', ktTier, uHighTier, uLowTier };
+  };
+
+  // 서버에서 현재 정책 불러와 표에 채우기
+  useEffect(() => {
+    const normalizeCommon = (obj) => {
+      if (!obj || typeof obj !== 'object') return {};
+      if (obj['공통'] || obj['기기변경'] || obj['번호이동']) return obj;
+      const numericKeys = Object.keys(obj).filter(k => /^\d+$/.test(k));
+      if (numericKeys.length > 0) return { '공통': { ...obj } };
+      return {};
+    };
+
+    fetch(`${workerUrl}/get-policy`)
+      .then(res => res.ok ? res.json() : null)
+      .then(savedData => {
+        const merged = JSON.parse(JSON.stringify(POLICY));
+        if (savedData && savedData.DEVICES) {
+          Object.keys(merged.DEVICES).forEach(dev => {
+            const sDev = savedData.DEVICES[dev];
+            if (sDev) {
+              merged.DEVICES[dev] = {
+                SK_COMMON: normalizeCommon(sDev.SK_COMMON),
+                KT_COMMON: normalizeCommon(sDev.KT_COMMON),
+                U_COMMON: normalizeCommon(sDev.U_COMMON),
+                EXTRA: sDev.EXTRA ? JSON.parse(JSON.stringify(sDev.EXTRA)) : {}
+              };
+            }
+          });
+        }
+        setDraftPolicy(merged);
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error('정책 불러오기 실패:', err);
+        setStatusMsg({ type: 'error', text: '⚠️ 기존 서버 정책을 불러오지 못했습니다. 기본 구조로 표시합니다.' });
+        setLoading(false);
+      });
+  }, [POLICY, workerUrl]);
+
+  // 통신사별 공통지원금 요금제 열 목록 자동 생성 (요금제 리스트 + 서버 기존 키 합집합)
+  const commonColumns = useMemo(() => {
+    const buildCols = (planList, carrierKey) => {
+      const set = new Set(planList.map(p => Number(p.price)));
+      Object.values(draftPolicy.DEVICES || {}).forEach(dev => {
+        const cObj = dev?.[carrierKey] || {};
+        ['공통', '기기변경', '번호이동'].forEach(jt => {
+          if (cObj[jt]) {
+            Object.keys(cObj[jt]).forEach(k => {
+              const num = Number(k);
+              if (!isNaN(num) && num > 0) set.add(num);
+            });
+          }
+        });
+      });
+      return Array.from(set).sort((a, b) => a - b);
+    };
+    return {
+      SK_COMMON: buildCols(PLAN_LIST_SK, 'SK_COMMON'),
+      KT_COMMON: buildCols(PLAN_LIST_KT, 'KT_COMMON'),
+      U_COMMON: buildCols(PLAN_LIST_U, 'U_COMMON'),
+    };
+  }, [draftPolicy]);
+
+  // 추가지원금 16개 열 정의 (policy.xlsx 시트 순서와 동일)
+  const extraCols = [
+    { key: 'SK번이_공시', short: '번이 공시', carrier: 'SK', jType: 'MNP', contract: 'common', color: 'bg-red-50 text-red-700' },
+    { key: 'SK기변_공시', short: '기변 공시', carrier: 'SK', jType: 'CHANGE', contract: 'common', color: 'bg-red-50 text-red-700' },
+    { key: 'SK번이_선약', short: '번이 선약', carrier: 'SK', jType: 'MNP', contract: 'selective', color: 'bg-red-50 text-red-700' },
+    { key: 'SK기변_선약', short: '기변 선약', carrier: 'SK', jType: 'CHANGE', contract: 'selective', color: 'bg-red-50 text-red-700' },
+    { key: 'KT번이_공시', short: '번이 공시', carrier: 'KT', jType: 'MNP', contract: 'common', color: 'bg-blue-50 text-blue-700' },
+    { key: 'KT기변_공시', short: '기변 공시', carrier: 'KT', jType: 'CHANGE', contract: 'common', color: 'bg-blue-50 text-blue-700' },
+    { key: 'KT번이_선약', short: '번이 선약', carrier: 'KT', jType: 'MNP', contract: 'selective', color: 'bg-blue-50 text-blue-700' },
+    { key: 'KT기변_선약', short: '기변 선약', carrier: 'KT', jType: 'CHANGE', contract: 'selective', color: 'bg-blue-50 text-blue-700' },
+    { key: 'U+번이_고_공시', short: '번이 고 공시', carrier: 'U', jType: 'MNP', uLevel: 'high', contract: 'common', color: 'bg-emerald-50 text-emerald-700' },
+    { key: 'U+기변_고_공시', short: '기변 고 공시', carrier: 'U', jType: 'CHANGE', uLevel: 'high', contract: 'common', color: 'bg-emerald-50 text-emerald-700' },
+    { key: 'U+번이_저_공시', short: '번이 저 공시', carrier: 'U', jType: 'MNP', uLevel: 'low', contract: 'common', color: 'bg-emerald-50 text-emerald-700' },
+    { key: 'U+기변_저_공시', short: '기변 저 공시', carrier: 'U', jType: 'CHANGE', uLevel: 'low', contract: 'common', color: 'bg-emerald-50 text-emerald-700' },
+    { key: 'U+번이_고_선약', short: '번이 고 선약', carrier: 'U', jType: 'MNP', uLevel: 'high', contract: 'selective', color: 'bg-emerald-50 text-emerald-700' },
+    { key: 'U+기변_고_선약', short: '기변 고 선약', carrier: 'U', jType: 'CHANGE', uLevel: 'high', contract: 'selective', color: 'bg-emerald-50 text-emerald-700' },
+    { key: 'U+번이_저_선약', short: '번이 저 선약', carrier: 'U', jType: 'MNP', uLevel: 'low', contract: 'selective', color: 'bg-emerald-50 text-emerald-700' },
+    { key: 'U+기변_저_선약', short: '기변 저 선약', carrier: 'U', jType: 'CHANGE', uLevel: 'low', contract: 'selective', color: 'bg-emerald-50 text-emerald-700' },
+  ];
+
+  // 추가지원금 셀 값 읽기
+  const getExtraVal = (model, col, isGalcams) => {
+    const ex = draftPolicy.DEVICES[model]?.EXTRA || {};
+    const { ktTier, uHighTier, uLowTier } = getTierKeys(model);
+    const suffix = isGalcams ? 'GALCAMS' : 'DOTCOM';
+    const blockKey = `${col.carrier}_${col.jType}_${suffix}`;
+    const block = ex[blockKey];
+    if (!block) return 0;
+
+    if (col.carrier === 'SK') {
+      const t = block.OVER_99K || block.OVER_50K || block.OVER_33K;
+      return t?.[col.contract] ?? 0;
+    }
+    if (col.carrier === 'KT') {
+      return block[ktTier]?.[col.contract] ?? 0;
+    }
+    if (col.carrier === 'U') {
+      if (col.uLevel === 'low' && uHighTier === uLowTier) return 0;
+      const tier = col.uLevel === 'high' ? uHighTier : uLowTier;
+      return block[tier]?.[col.contract] ?? 0;
+    }
+    return 0;
+  };
+
+  // 추가지원금 셀 값 쓰기
+  const applyExtraValueToObj = (ex, model, col, isGalcams, num) => {
+    const { skTier, ktTier, uHighTier, uLowTier } = getTierKeys(model);
+    const suffix = isGalcams ? 'GALCAMS' : 'DOTCOM';
+    const blockKey = `${col.carrier}_${col.jType}_${suffix}`;
+
+    if (col.carrier === 'SK') {
+      const prev = ex[blockKey]?.OVER_99K || ex[blockKey]?.OVER_50K || ex[blockKey]?.OVER_33K || { common: 0, selective: 0 };
+      ex[blockKey] = { [skTier]: { ...prev, [col.contract]: num } };
+    } else if (col.carrier === 'KT') {
+      const prev = ex[blockKey]?.[ktTier] || { common: 0, selective: 0 };
+      ex[blockKey] = { [ktTier]: { ...prev, [col.contract]: num } };
+    } else if (col.carrier === 'U') {
+      if (col.uLevel === 'low' && uHighTier === uLowTier) return;
+      const tier = col.uLevel === 'high' ? uHighTier : uLowTier;
+      const prevBlock = { ...(ex[blockKey] || {}) };
+      const prevTier = prevBlock[tier] || { common: 0, selective: 0 };
+      prevBlock[tier] = { ...prevTier, [col.contract]: num };
+      ex[blockKey] = prevBlock;
+    }
+  };
+
+  const handleExtraChange = (model, col, isGalcams, rawVal) => {
+    const num = Number(String(rawVal).replace(/\D/g, '')) || 0;
+    setDraftPolicy(prev => {
+      const next = { ...prev, DEVICES: { ...prev.DEVICES } };
+      const dev = { ...next.DEVICES[model], EXTRA: { ...(next.DEVICES[model]?.EXTRA || {}) } };
+      applyExtraValueToObj(dev.EXTRA, model, col, isGalcams, num);
+      next.DEVICES[model] = dev;
+      return next;
+    });
+  };
+
+  // 공통지원금 셀 값 쓰기
+  const handleCommonChange = (model, carrierKey, joinType, price, rawVal) => {
+    const cleaned = String(rawVal).replace(/\D/g, '');
+    setDraftPolicy(prev => {
+      const next = { ...prev, DEVICES: { ...prev.DEVICES } };
+      const dev = { ...next.DEVICES[model] };
+      const carrierObj = { ...(dev[carrierKey] || {}) };
+      const rowObj = { ...(carrierObj[joinType] || {}) };
+      if (cleaned === '') {
+        delete rowObj[price];
+      } else {
+        rowObj[price] = Number(cleaned);
+      }
+      carrierObj[joinType] = rowObj;
+      dev[carrierKey] = carrierObj;
+      next.DEVICES[model] = dev;
+      return next;
+    });
+  };
+
+  // 공통지원금 기변/번이 분리 ↔ 통합 토글
+  const toggleSplitJoinType = (model, carrierKey) => {
+    setDraftPolicy(prev => {
+      const next = { ...prev, DEVICES: { ...prev.DEVICES } };
+      const dev = { ...next.DEVICES[model] };
+      const cObj = dev[carrierKey] || {};
+      const isSplit = Boolean(cObj['기기변경'] || cObj['번호이동']);
+      if (isSplit) {
+        dev[carrierKey] = { '공통': { ...(cObj['기기변경'] || cObj['번호이동'] || {}) } };
+      } else {
+        const base = { ...(cObj['공통'] || {}) };
+        dev[carrierKey] = { '기기변경': { ...base }, '번호이동': { ...base } };
+      }
+      next.DEVICES[model] = dev;
+      return next;
+    });
+  };
+
+  // 행 복사 / 붙여넣기 (유사 모델 빠른 작업용)
+  const handleCopyExtraRow = (model, isGalcams) => {
+    const values = extraCols.map(col => getExtraVal(model, col, isGalcams));
+    setCopiedRow({ tabType: 'extra', label: model, values });
+    setStatusMsg({ type: 'info', text: `📋 [${model}] 추가지원금 행을 복사했습니다. 다른 모델의 [붙여]를 누르세요.` });
+  };
+
+  const handlePasteExtraRow = (model, isGalcams) => {
+    if (!copiedRow || copiedRow.tabType !== 'extra') return;
+    setDraftPolicy(prev => {
+      const next = { ...prev, DEVICES: { ...prev.DEVICES } };
+      const dev = { ...next.DEVICES[model], EXTRA: { ...(next.DEVICES[model]?.EXTRA || {}) } };
+      extraCols.forEach((col, idx) => {
+        applyExtraValueToObj(dev.EXTRA, model, col, isGalcams, copiedRow.values[idx] || 0);
+      });
+      next.DEVICES[model] = dev;
+      return next;
+    });
+    setStatusMsg({ type: 'info', text: `✅ [${copiedRow.label}] 값을 [${model}]에 붙여넣었습니다.` });
+  };
+
+  const handleCopyCommonRow = (model, carrierKey, joinType) => {
+    const rowObj = { ...(draftPolicy.DEVICES[model]?.[carrierKey]?.[joinType] || {}) };
+    setCopiedRow({ tabType: carrierKey, label: `${model} (${joinType})`, values: rowObj });
+    setStatusMsg({ type: 'info', text: `📋 [${model} - ${joinType}] 행을 복사했습니다. 같은 탭의 다른 모델에서 [붙여]를 누르세요.` });
+  };
+
+  const handlePasteCommonRow = (model, carrierKey, joinType) => {
+    if (!copiedRow || copiedRow.tabType !== carrierKey) return;
+    setDraftPolicy(prev => {
+      const next = { ...prev, DEVICES: { ...prev.DEVICES } };
+      const dev = { ...next.DEVICES[model] };
+      dev[carrierKey] = { ...(dev[carrierKey] || {}), [joinType]: { ...copiedRow.values } };
+      next.DEVICES[model] = dev;
+      return next;
+    });
+    setStatusMsg({ type: 'info', text: `✅ [${copiedRow.label}] 값을 [${model} - ${joinType}]에 붙여넣었습니다.` });
+  };
+
+  // 기존 엑셀 복붙 텍스트 파싱 → draftPolicy에 반영
   const parseTSV = (tsv) => {
     if (!tsv || !tsv.trim()) return [];
     const rows = tsv.trim().split(/\r?\n/);
@@ -2042,7 +2269,7 @@ function PolicyPastePopup({ onClose, POLICY, workerUrl, showAlert }) {
       const rowData = {};
       headers.forEach((h, idx) => {
         let val = cells[idx] ? cells[idx].trim() : '';
-        if(val && !isNaN(Number(val.replace(/,/g, '')))) val = Number(val.replace(/,/g, ''));
+        if (val && !isNaN(Number(val.replace(/,/g, '')))) val = Number(val.replace(/,/g, ''));
         rowData[h] = val;
       });
       data.push(rowData);
@@ -2050,127 +2277,334 @@ function PolicyPastePopup({ onClose, POLICY, workerUrl, showAlert }) {
     return data;
   };
 
-  const handleSave = async () => {
-    try {
-      let updatedPolicy = JSON.parse(JSON.stringify(POLICY));
-      try {
-        const res = await fetch(`${workerUrl}/get-policy`);
-        if (res.ok) {
-          const savedData = await res.json();
-          if (savedData && savedData.DEVICES) {
-            Object.keys(savedData.DEVICES).forEach(dev => {
-              if (updatedPolicy.DEVICES[dev]) updatedPolicy.DEVICES[dev] = savedData.DEVICES[dev];
-            });
-          }
+  const buildMergedFromPaste = (basePolicy) => {
+    const updatedPolicy = JSON.parse(JSON.stringify(basePolicy));
+
+    const processSheet = (tsvData, targetKey) => {
+      const parsed = parseTSV(tsvData);
+      const targetModels = new Set(parsed.map(r => r['모델명']).filter(Boolean));
+      targetModels.forEach(model => {
+        if (updatedPolicy.DEVICES[model]) updatedPolicy.DEVICES[model][targetKey] = {};
+      });
+      parsed.forEach(row => {
+        const model = row['모델명'];
+        const type = row['가입유형'] || '공통';
+        if (updatedPolicy.DEVICES[model]) {
+          if (!updatedPolicy.DEVICES[model][targetKey][type]) updatedPolicy.DEVICES[model][targetKey][type] = {};
+          Object.keys(row).forEach(k => {
+            if (k !== '모델명' && k !== '가입유형' && row[k] !== '') {
+              updatedPolicy.DEVICES[model][targetKey][type][k] = row[k];
+            }
+          });
         }
-      } catch (e) { console.error("기존 정책 불러오기 실패:", e); }
+      });
+    };
 
-const processSheet = (tsvData, targetKey) => {
-        const parsed = parseTSV(tsvData);
+    if (skCommon.trim()) processSheet(skCommon, 'SK_COMMON');
+    if (ktCommon.trim()) processSheet(ktCommon, 'KT_COMMON');
+    if (uCommon.trim()) processSheet(uCommon, 'U_COMMON');
 
-        // 붙여넣은 시트에 포함된 모델의 기존 공통지원금을 먼저 초기화
-        const targetModels = new Set(parsed.map(r => r['모델명']).filter(Boolean));
-        targetModels.forEach(model => {
-          if (updatedPolicy.DEVICES[model]) {
-            updatedPolicy.DEVICES[model][targetKey] = {};
-          }
-        });
-
-        parsed.forEach(row => {
-          const model = row['모델명']; const type = row['가입유형'] || '공통';
-          if (updatedPolicy.DEVICES[model]) {
-            if (!updatedPolicy.DEVICES[model][targetKey][type]) updatedPolicy.DEVICES[model][targetKey][type] = {};
-            Object.keys(row).forEach(k => { 
-              if (k !== '모델명' && k !== '가입유형' && row[k] !== '') updatedPolicy.DEVICES[model][targetKey][type][k] = row[k]; 
-            });
-          }
-        });
-      };
-
-      if (skCommon.trim()) processSheet(skCommon, 'SK_COMMON');
-      if (ktCommon.trim()) processSheet(ktCommon, 'KT_COMMON');
-      if (uCommon.trim()) processSheet(uCommon, 'U_COMMON');
-
-      const parseExtraData = (tsvData, isGalcams) => {
-        const parsed = parseTSV(tsvData);
-        parsed.forEach(row => {
-          const model = row['모델명'];
-          if (updatedPolicy.DEVICES[model]) {
-            if (!updatedPolicy.DEVICES[model].EXTRA) updatedPolicy.DEVICES[model].EXTRA = {};
-            const ex = updatedPolicy.DEVICES[model].EXTRA;
-            let ktTier = 'OVER_90K'; let uHighTier = 'OVER_95K'; let uLowTier = 'OVER_61K'; let skTier = 'OVER_99K';
-            if (model.includes('A37')) { ktTier = 'OVER_61K'; uHighTier = 'OVER_61K'; uLowTier = 'OVER_33K'; skTier = 'OVER_33K'; }
-            else if (model.includes('A18')) { ktTier = 'OVER_33K'; uHighTier = 'OVER_33K'; uLowTier = 'OVER_33K'; skTier = 'OVER_33K'; }
-
-            const skChangeKey = isGalcams ? 'SK_CHANGE_GALCAMS' : 'SK_CHANGE_DOTCOM';
-            const skMnpKey = isGalcams ? 'SK_MNP_GALCAMS' : 'SK_MNP_DOTCOM';
-            const ktChangeKey = isGalcams ? 'KT_CHANGE_GALCAMS' : 'KT_CHANGE_DOTCOM';
-            const ktMnpKey = isGalcams ? 'KT_MNP_GALCAMS' : 'KT_MNP_DOTCOM';
-            const uChangeKey = isGalcams ? 'U_CHANGE_GALCAMS' : 'U_CHANGE_DOTCOM';
-            const uMnpKey = isGalcams ? 'U_MNP_GALCAMS' : 'U_MNP_DOTCOM';
-
-            if(row['SK기변_공시'] !== undefined || row['SK기변_선약'] !== undefined) ex[skChangeKey] = { [skTier]: { common: row['SK기변_공시']||0, selective: row['SK기변_선약']||0 } };
-            if(row['SK번이_공시'] !== undefined || row['SK번이_선약'] !== undefined) ex[skMnpKey] = { [skTier]: { common: row['SK번이_공시']||0, selective: row['SK번이_선약']||0 } };
-            
-            if(row['KT기변_공시'] !== undefined || row['KT기변_선약'] !== undefined) ex[ktChangeKey] = { [ktTier]: { common: row['KT기변_공시']||0, selective: row['KT기변_선약']||0 } };
-            if(row['KT번이_공시'] !== undefined || row['KT번이_선약'] !== undefined) ex[ktMnpKey] = { [ktTier]: { common: row['KT번이_공시']||0, selective: row['KT번이_선약']||0 } };
-
-            const applyUPlus = (highCom, highSel, lowCom, lowSel) => {
-              if (uHighTier === uLowTier) {
-                const com = highCom !== undefined ? highCom : (lowCom !== undefined ? lowCom : 0);
-                const sel = highSel !== undefined ? highSel : (lowSel !== undefined ? lowSel : 0);
-                return { [uHighTier]: { common: com, selective: sel } };
-              } else {
-                return { [uHighTier]: { common: highCom||0, selective: highSel||0 }, [uLowTier]: { common: lowCom||0, selective: lowSel||0 } };
-              }
-            };
-
-            if(row['U+기변_고_공시'] !== undefined || row['U+기변_고_선약'] !== undefined || row['U+기변_저_공시'] !== undefined || row['U+기변_저_선약'] !== undefined) {
-               ex[uChangeKey] = applyUPlus(row['U+기변_고_공시'], row['U+기변_고_선약'], row['U+기변_저_공시'], row['U+기변_저_선약']);
+    const parseExtraData = (tsvData, isGalcams) => {
+      const parsed = parseTSV(tsvData);
+      parsed.forEach(row => {
+        const model = row['모델명'];
+        if (updatedPolicy.DEVICES[model]) {
+          if (!updatedPolicy.DEVICES[model].EXTRA) updatedPolicy.DEVICES[model].EXTRA = {};
+          const ex = updatedPolicy.DEVICES[model].EXTRA;
+          extraCols.forEach(col => {
+            if (row[col.key] !== undefined && row[col.key] !== '') {
+              applyExtraValueToObj(ex, model, col, isGalcams, Number(row[col.key]) || 0);
             }
-            if(row['U+번이_고_공시'] !== undefined || row['U+번이_고_선약'] !== undefined || row['U+번이_저_공시'] !== undefined || row['U+번이_저_선약'] !== undefined) {
-               ex[uMnpKey] = applyUPlus(row['U+번이_고_공시'], row['U+번이_고_선약'], row['U+번이_저_공시'], row['U+번이_저_선약']);
-            }
-          }
-        });
-      };
+          });
+        }
+      });
+    };
 
-      if (extraDotcom.trim()) parseExtraData(extraDotcom, false);
-      if (extraGalcams.trim()) parseExtraData(extraGalcams, true);
+    if (extraDotcom.trim()) parseExtraData(extraDotcom, false);
+    if (extraGalcams.trim()) parseExtraData(extraGalcams, true);
 
-      fetch(`${workerUrl}/save-policy`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updatedPolicy) })
-      .then(res => res.json())
-      .then(result => { showAlert("✅ 정책 데이터가 서버에 저장되었습니다! 창을 닫고 새로고침 해주세요."); onClose(); })
-      .catch(err => showAlert("❌ 서버 전송 실패: " + err.message));
-    } catch (err) { showAlert("❌ 데이터 처리 중 오류 발생. 복사한 내용이 올바른지 확인해주세요."); }
+    return updatedPolicy;
   };
 
+  const handleApplyPasteToTable = () => {
+    try {
+      const merged = buildMergedFromPaste(draftPolicy);
+      setDraftPolicy(merged);
+      setSkCommon(''); setKtCommon(''); setUCommon(''); setExtraDotcom(''); setExtraGalcams('');
+      setMode('table');
+      setStatusMsg({ type: 'info', text: '✅ 붙여넣은 데이터가 표에 반영되었습니다. 확인 후 [저장 후 반영하기]를 눌러주세요.' });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: '❌ 붙여넣기 데이터 파싱 오류: ' + err.message });
+    }
+  };
+
+  // 서버 저장 & 메인 계산기 즉시 반영
+  const handleSave = async () => {
+    if (loading || saving) return;
+    setSaving(true);
+    setStatusMsg({ type: 'info', text: '⏳ 서버에 저장하는 중...' });
+
+    try {
+      const hasPasteInput = mode === 'paste' && (skCommon.trim() || ktCommon.trim() || uCommon.trim() || extraDotcom.trim() || extraGalcams.trim());
+      const payload = hasPasteInput ? buildMergedFromPaste(draftPolicy) : draftPolicy;
+
+      const res = await fetch(`${workerUrl}/save-policy`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('서버 응답 오류 (' + res.status + ')');
+      await res.json();
+
+      setDraftPolicy(payload);
+      if (onPolicySaved) onPolicySaved(payload);
+      setStatusMsg({ type: 'success', text: '✅ 서버에 저장되었으며, 메인 계산기에 즉시 반영되었습니다!' });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: '❌ 저장 실패: ' + err.message });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const tabs = [
+    { id: 'extra_dotcom', label: '1. 닷컴 추가지원금', activeCls: 'bg-gray-800 text-white' },
+    { id: 'extra_galcams', label: '2. 갤캠스 추가지원금', activeCls: 'bg-purple-600 text-white' },
+    { id: 'SK_COMMON', label: '3. SK 공통지원금', activeCls: 'bg-red-600 text-white' },
+    { id: 'KT_COMMON', label: '4. KT 공통지원금', activeCls: 'bg-blue-600 text-white' },
+    { id: 'U_COMMON', label: '5. U+ 공통지원금', activeCls: 'bg-emerald-600 text-white' },
+  ];
+
+  const isExtraTab = activeTab === 'extra_dotcom' || activeTab === 'extra_galcams';
+  const isGalcamsTab = activeTab === 'extra_galcams';
+
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[9999] p-4">
-      <div className="bg-white p-5 rounded-2xl shadow-xl w-full max-w-[1200px] flex flex-col h-[85vh]">
-        <div className="flex justify-between items-center mb-4 shrink-0">
-          <h2 className="text-xl font-bold text-gray-800">📋 정책 업로드</h2>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-800 text-3xl font-bold">&times;</button>
+    <NewWindowPortal onClose={onClose} title="📋 정책 직접 편집 (공통 / 추가지원금)" width={1480} height={860}>
+      <div className="flex flex-col h-full bg-white text-gray-800 select-none">
+        {/* 상단 헤더 */}
+        <div className="bg-slate-800 text-white px-4 py-2.5 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3">
+            <h2 className="text-[16px] font-extrabold">📋 정책 편집기 {loading && <span className="text-xs font-normal text-amber-300 ml-2">🔄 서버 정책 불러오는 중...</span>}</h2>
+            {mode === 'table' && (
+              <input
+                type="text"
+                value={searchModel}
+                onChange={e => setSearchModel(e.target.value)}
+                placeholder="모델명 빠른 검색 (예: 폴드8, S26, A37)"
+                className="px-2.5 py-1 rounded-lg text-xs text-gray-900 bg-white w-60 outline-none focus:ring-2 focus:ring-blue-400"
+              />
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setMode(mode === 'table' ? 'paste' : 'table')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${mode === 'paste' ? 'bg-amber-500 hover:bg-amber-600 text-white' : 'bg-white/15 hover:bg-white/25 text-white'}`}
+            >
+              {mode === 'table' ? '📋 엑셀 복붙 모드로 전환' : '📊 표 직접 편집으로 돌아가기'}
+            </button>
+          </div>
         </div>
-        <p className="text-[13px] text-blue-800 mb-4 bg-blue-50 border border-blue-200 p-3 rounded-lg leading-relaxed">
-          💡 엑셀에서 각 시트의 <b>표 전체를 복사(Ctrl+C)</b>해서, 아래 빈칸에 각각 <b>붙여넣기(Ctrl+V)</b> 하신 후 하단의 [저장]을 누르시면 됩니다.
-        </p>
-        <div className="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-5 gap-3 pb-4">
-          <div className="flex flex-col"><label className="font-extrabold text-red-600 mb-1">1. SK_공통</label><textarea className="flex-1 border p-2 text-[11px] font-mono whitespace-pre bg-gray-50 min-h-[150px]" value={skCommon} onChange={e=>setSkCommon(e.target.value)}></textarea></div>
-          <div className="flex flex-col"><label className="font-extrabold text-blue-600 mb-1">2. KT_공통</label><textarea className="flex-1 border p-2 text-[11px] font-mono whitespace-pre bg-gray-50 min-h-[150px]" value={ktCommon} onChange={e=>setKtCommon(e.target.value)}></textarea></div>
-          <div className="flex flex-col"><label className="font-extrabold text-emerald-600 mb-1">3. U+_공통</label><textarea className="flex-1 border p-2 text-[11px] font-mono whitespace-pre bg-gray-50 min-h-[150px]" value={uCommon} onChange={e=>setUCommon(e.target.value)}></textarea></div>
-          <div className="flex flex-col"><label className="font-extrabold text-gray-800 mb-1">4. 닷컴_추가</label><textarea className="flex-1 border p-2 text-[11px] font-mono whitespace-pre bg-gray-50 min-h-[150px]" value={extraDotcom} onChange={e=>setExtraDotcom(e.target.value)}></textarea></div>
-          <div className="flex flex-col"><label className="font-extrabold text-purple-600 mb-1">5. 갤캠스_추가</label><textarea className="flex-1 border p-2 text-[11px] font-mono whitespace-pre bg-gray-50 min-h-[150px]" value={extraGalcams} onChange={e=>setExtraGalcams(e.target.value)}></textarea></div>
-        </div>
-        <div className="pt-4 border-t flex justify-end gap-2 shrink-0">
-          <button onClick={onClose} className="px-5 py-2.5 bg-gray-200 rounded-xl font-bold text-gray-700 hover:bg-gray-300">취소</button>
-          <button onClick={handleSave} className="px-5 py-2.5 bg-blue-600 rounded-xl font-bold text-white hover:bg-blue-700 shadow-md">저장 후 반영하기</button>
+
+        {/* 표 직접 편집 모드 */}
+        {mode === 'table' ? (
+          <>
+            {/* 시트 탭 바 */}
+            <div className="flex items-center gap-1.5 px-4 py-2 bg-slate-100 border-b border-gray-200 shrink-0 overflow-x-auto">
+              {tabs.map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => { setActiveTab(t.id); setCopiedRow(null); }}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all whitespace-nowrap ${activeTab === t.id ? `${t.activeCls} shadow-sm` : 'bg-white text-gray-600 hover:bg-gray-200 border border-gray-200'}`}
+                >
+                  {t.label}
+                </button>
+              ))}
+              <span className="ml-auto text-[11px] text-gray-500 whitespace-nowrap">
+                💡 숫자 칸을 클릭하면 전체 선택됩니다. 수정 후 우측 하단 <b>[저장 후 반영하기]</b>를 누르세요.
+              </span>
+            </div>
+
+            {/* 테이블 본문 */}
+            <div className="flex-1 overflow-auto relative bg-white">
+              {loading ? (
+                <div className="flex items-center justify-center h-full text-gray-400 font-bold text-lg">
+                  🔄 서버에서 현재 정책 데이터를 불러오는 중입니다...
+                </div>
+              ) : isExtraTab ? (
+                /* 1~2번 탭: 닷컴 / 갤캠스 추가지원금 */
+                <table className="border-collapse text-xs w-max min-w-full">
+                  <thead className="sticky top-0 z-20 shadow-sm">
+                    <tr>
+                      <th rowSpan={2} className="sticky left-0 z-30 bg-slate-200 border border-gray-300 px-3 py-2 text-left min-w-[235px] font-extrabold text-gray-800">모델명</th>
+                      <th colSpan={4} className="bg-red-100 text-red-700 border border-gray-300 py-1.5 font-extrabold">SK 추가지원금</th>
+                      <th colSpan={4} className="bg-blue-100 text-blue-700 border border-gray-300 py-1.5 font-extrabold">KT 추가지원금</th>
+                      <th colSpan={8} className="bg-emerald-100 text-emerald-700 border border-gray-300 py-1.5 font-extrabold">U+ 추가지원금 (고 / 저)</th>
+                    </tr>
+                    <tr>
+                      {extraCols.map(col => (
+                        <th key={col.key} className={`${col.color} border border-gray-300 px-1.5 py-1.5 font-bold whitespace-nowrap min-w-[78px]`}>
+                          {col.short}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredModels.map((model, rIdx) => {
+                      const { uHighTier, uLowTier } = getTierKeys(model);
+                      const isSingleUTier = uHighTier === uLowTier;
+                      return (
+                        <tr key={model} className={rIdx % 2 === 0 ? 'bg-white hover:bg-amber-50/40' : 'bg-slate-50/60 hover:bg-amber-50/40'}>
+                          <td className="sticky left-0 z-10 bg-inherit border border-gray-300 px-2 py-1 font-bold text-gray-800 whitespace-nowrap">
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="truncate">{model}</span>
+                              <div className="flex gap-1 shrink-0">
+                                <button onClick={() => handleCopyExtraRow(model, isGalcamsTab)} className="px-1.5 py-0.5 text-[10px] bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded text-gray-600">복사</button>
+                                {copiedRow?.tabType === 'extra' && (
+                                  <button onClick={() => handlePasteExtraRow(model, isGalcamsTab)} className="px-1.5 py-0.5 text-[10px] bg-blue-100 hover:bg-blue-200 border border-blue-300 rounded text-blue-700 font-bold">붙여</button>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                          {extraCols.map(col => {
+                            const disabled = col.carrier === 'U' && col.uLevel === 'low' && isSingleUTier;
+                            const val = getExtraVal(model, col, isGalcamsTab);
+                            return (
+                              <td key={col.key} className={`border border-gray-300 p-0.5 ${disabled ? 'bg-gray-100' : ''}`}>
+                                {disabled ? (
+                                  <div className="text-center text-gray-300 py-1">-</div>
+                                ) : (
+                                  <input
+                                    type="text"
+                                    value={Number(val || 0).toLocaleString()}
+                                    onFocus={e => e.target.select()}
+                                    onChange={e => handleExtraChange(model, col, isGalcamsTab, e.target.value)}
+                                    className={`w-full text-right px-1.5 py-1 rounded outline-none focus:bg-yellow-50 focus:ring-1 focus:ring-blue-500 font-mono text-[12px] ${Number(val) > 0 ? 'text-gray-900 font-semibold' : 'text-gray-400'}`}
+                                  />
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              ) : (
+                /* 3~5번 탭: SK / KT / U+ 공통지원금 */
+                <table className="border-collapse text-xs w-max min-w-full">
+                  <thead className="sticky top-0 z-20 shadow-sm">
+                    <tr className="bg-slate-200">
+                      <th className="sticky left-0 z-30 bg-slate-200 border border-gray-300 px-3 py-2 text-left min-w-[235px] font-extrabold text-gray-800">모델명</th>
+                      <th className="sticky left-[235px] z-30 bg-slate-200 border border-gray-300 px-2 py-2 text-center min-w-[115px] font-extrabold text-gray-800">가입유형</th>
+                      {commonColumns[activeTab].map(price => (
+                        <th key={price} className="border border-gray-300 px-1.5 py-2 font-bold text-gray-700 whitespace-nowrap min-w-[78px]">
+                          {price.toLocaleString()}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredModels.map((model, mIdx) => {
+                      const cObj = draftPolicy.DEVICES[model]?.[activeTab] || {};
+                      const isSplit = Boolean(cObj['기기변경'] || cObj['번호이동']);
+                      const joinTypes = isSplit ? ['기기변경', '번호이동'] : ['공통'];
+                      const rowBg = mIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70';
+
+                      return joinTypes.map((jt, jIdx) => (
+                        <tr key={`${model}_${jt}`} className={`${rowBg} hover:bg-amber-50/40`}>
+                          {jIdx === 0 && (
+                            <td rowSpan={joinTypes.length} className={`sticky left-0 z-10 ${rowBg} border border-gray-300 px-2 py-1 font-bold text-gray-800 whitespace-nowrap align-middle`}>
+                              <div className="flex items-center justify-between gap-1.5">
+                                <span className="truncate">{model}</span>
+                                <button
+                                  onClick={() => toggleSplitJoinType(model, activeTab)}
+                                  className={`px-1.5 py-0.5 text-[10px] rounded border font-bold shrink-0 ${isSplit ? 'bg-amber-100 border-amber-300 text-amber-800 hover:bg-amber-200' : 'bg-gray-100 border-gray-300 text-gray-600 hover:bg-gray-200'}`}
+                                  title="기기변경/번호이동 지원금이 다를 때 분리합니다"
+                                >
+                                  {isSplit ? '통합' : '기변/번이 분리'}
+                                </button>
+                              </div>
+                            </td>
+                          )}
+                          <td className={`sticky left-[235px] z-10 ${rowBg} border border-gray-300 px-1.5 py-1 text-center whitespace-nowrap`}>
+                            <div className="flex items-center justify-between gap-1">
+                              <span className={`font-bold text-[11px] ${jt === '기기변경' ? 'text-blue-600' : jt === '번호이동' ? 'text-pink-600' : 'text-gray-500'}`}>{jt}</span>
+                              <div className="flex gap-0.5">
+                                <button onClick={() => handleCopyCommonRow(model, activeTab, jt)} className="px-1 py-0.5 text-[10px] bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded text-gray-600">복사</button>
+                                {copiedRow?.tabType === activeTab && (
+                                  <button onClick={() => handlePasteCommonRow(model, activeTab, jt)} className="px-1 py-0.5 text-[10px] bg-blue-100 hover:bg-blue-200 border border-blue-300 rounded text-blue-700 font-bold">붙여</button>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                          {commonColumns[activeTab].map(price => {
+                            const raw = cObj[jt]?.[price];
+                            const display = (raw === undefined || raw === '') ? '' : Number(raw).toLocaleString();
+                            return (
+                              <td key={price} className="border border-gray-300 p-0.5">
+                                <input
+                                  type="text"
+                                  value={display}
+                                  placeholder="-"
+                                  onFocus={e => e.target.select()}
+                                  onChange={e => handleCommonChange(model, activeTab, jt, price, e.target.value)}
+                                  className={`w-full text-right px-1.5 py-1 rounded outline-none focus:bg-yellow-50 focus:ring-1 focus:ring-blue-500 font-mono text-[12px] ${display !== '' && raw > 0 ? 'text-gray-900 font-semibold' : 'text-gray-400'}`}
+                                />
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ));
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </>
+        ) : (
+          /* 기존 엑셀 복붙 모드 */
+          <div className="flex-1 flex flex-col p-4 overflow-hidden">
+            <div className="flex items-center justify-between bg-blue-50 border border-blue-200 p-3 rounded-lg mb-3 shrink-0">
+              <p className="text-xs text-blue-800">
+                💡 기존처럼 엑셀 시트를 <b>복사(Ctrl+C) → 붙여넣기(Ctrl+V)</b>할 수 있습니다. <b>[표에 반영해 확인]</b>을 누르면 직접 편집 표에서 숫자를 검수한 뒤 저장할 수 있습니다.
+              </p>
+              <button onClick={handleApplyPasteToTable} className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shrink-0 ml-3">
+                📥 표에 반영해 확인하기
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-5 gap-3">
+              <div className="flex flex-col"><label className="font-extrabold text-red-600 text-xs mb-1">1. SK_공통</label><textarea className="flex-1 border p-2 text-[11px] font-mono whitespace-pre bg-gray-50 rounded-lg" value={skCommon} onChange={e => setSkCommon(e.target.value)} /></div>
+              <div className="flex flex-col"><label className="font-extrabold text-blue-600 text-xs mb-1">2. KT_공통</label><textarea className="flex-1 border p-2 text-[11px] font-mono whitespace-pre bg-gray-50 rounded-lg" value={ktCommon} onChange={e => setKtCommon(e.target.value)} /></div>
+              <div className="flex flex-col"><label className="font-extrabold text-emerald-600 text-xs mb-1">3. U+_공통</label><textarea className="flex-1 border p-2 text-[11px] font-mono whitespace-pre bg-gray-50 rounded-lg" value={uCommon} onChange={e => setUCommon(e.target.value)} /></div>
+              <div className="flex flex-col"><label className="font-extrabold text-gray-800 text-xs mb-1">4. 닷컴_추가</label><textarea className="flex-1 border p-2 text-[11px] font-mono whitespace-pre bg-gray-50 rounded-lg" value={extraDotcom} onChange={e => setExtraDotcom(e.target.value)} /></div>
+              <div className="flex flex-col"><label className="font-extrabold text-purple-600 text-xs mb-1">5. 갤캠스_추가</label><textarea className="flex-1 border p-2 text-[11px] font-mono whitespace-pre bg-gray-50 rounded-lg" value={extraGalcams} onChange={e => setExtraGalcams(e.target.value)} /></div>
+            </div>
+          </div>
+        )}
+
+        {/* 하단 저장 바 */}
+        <div className="px-4 py-2.5 bg-slate-50 border-t border-gray-200 flex items-center justify-between gap-3 shrink-0">
+          <div className="text-xs font-bold truncate">
+            {statusMsg.text && (
+              <span className={statusMsg.type === 'error' ? 'text-red-600' : statusMsg.type === 'success' ? 'text-emerald-600' : 'text-blue-600'}>
+                {statusMsg.text}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button onClick={onClose} className="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-xl text-xs font-bold text-gray-700">닫기</button>
+            <button
+              onClick={handleSave}
+              disabled={loading || saving}
+              className="px-5 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 rounded-xl text-xs font-extrabold text-white shadow-md"
+            >
+              {saving ? '저장 중...' : '💾 저장 후 반영하기'}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </NewWindowPortal>
   );
 }
-
 // ------------------ 재고 복사-붙여넣기 팝업 (DRM 우회용) ------------------
 function InventoryPastePopup({ onClose, inventory, setInventory, setDisplayOrder, workerUrl, showAlert, keyInfoMap, copyTextToKeyMap }) {
   const [pasteData, setPasteData] = useState('');
@@ -2394,7 +2828,7 @@ function HistoryPopup({ onClose, activeTab }) {
   );
 }
 	
-function DraggablePopup({ onClose }) {
+function DraggablePopup({ onClose, onPolicySaved }) {
   const TAB_PASSWORDS = {
     'SK': '1111',
     'KT': '2222',
@@ -3031,7 +3465,7 @@ const parseExtraSheet = (sheetName, isGalcams) => {
 
         {/* 방금 만든 붙여넣기 팝업을 띄우는 곳 */}
         {showPolicyPaste && (
-          <PolicyPastePopup onClose={() => setShowPolicyPaste(false)} POLICY={POLICY} workerUrl={workerUrl} showAlert={showAlert} />
+         <PolicyPastePopup onClose={() => setShowPolicyPaste(false)} POLICY={POLICY} workerUrl={workerUrl} onPolicySaved={onPolicySaved} />
         )}
 
 
@@ -3587,7 +4021,7 @@ const plans = useMemo(() => operator === 'SK' ? PLAN_LIST_SK : (operator === 'KT
       {showNoticePopup && <NoticePopup onClose={() => setShowNoticePopup(false)} />}
       {showStorePopup && <StoreMapPopup onClose={() => setShowStorePopup(false)} />}
 
-      {showDraggablePopup && <DraggablePopup onClose={() => setShowDraggablePopup(false)} />}
+      {showDraggablePopup && <DraggablePopup onClose={() => setShowDraggablePopup(false)} onPolicySaved={setPolicyData} />}
 
             <input type="file" accept=".csv, .txt, .crdownload, .xls, .xlsx" ref={fileInputRef} onChange={handleFileUpload} style={{ display: 'none' }} />
       
