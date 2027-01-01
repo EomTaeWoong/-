@@ -2006,7 +2006,45 @@ function NewWindowPortal({ children, onClose, title, width = 650, height = 750 }
 
 // ------------------ 정책 복사-붙여넣기 팝업 (DRM 우회용) ------------------
 // ------------------ 정책 직접 편집 & 복붙 겸용 팝업 ------------------
-function PolicyPastePopup({ onClose, POLICY, workerUrl, onPolicySaved }) {
+function PolicyPastePopup({ onClose, POLICY, workerUrl, onPolicySaved, policyWin }) {
+  const [portalContainer, setPortalContainer] = useState(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+
+  useEffect(() => {
+    if (!policyWin || policyWin.closed) return;
+
+    policyWin.document.title = '📋 정책 직접 편집 (공통 / 추가지원금)';
+    policyWin.document.head.innerHTML = '';
+    policyWin.document.body.innerHTML = '';
+
+    const tailwindScript = policyWin.document.createElement('script');
+    tailwindScript.src = "https://cdn.tailwindcss.com";
+    policyWin.document.head.appendChild(tailwindScript);
+
+    const style = policyWin.document.createElement('style');
+    style.innerHTML = `
+      ::-webkit-scrollbar { width: 8px; height: 8px; }
+      ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+      ::-webkit-scrollbar-track { background: #f1f5f9; }
+      body { margin: 0; background-color: #f8fafc; height: 100vh; overflow: hidden; }
+      #policy-root { height: 100%; display: flex; flex-direction: column; }
+    `;
+    policyWin.document.head.appendChild(style);
+
+    const div = policyWin.document.createElement('div');
+    div.id = 'policy-root';
+    policyWin.document.body.appendChild(div);
+    setPortalContainer(div);
+
+    const handleUnload = () => onCloseRef.current();
+    policyWin.addEventListener('beforeunload', handleUnload);
+
+    return () => {
+      policyWin.removeEventListener('beforeunload', handleUnload);
+      if (!policyWin.closed) policyWin.close();
+    };
+  }, [policyWin]);
   const [mode, setMode] = useState('table'); // 'table' | 'paste'
   const [activeTab, setActiveTab] = useState('extra_dotcom');
   const [searchModel, setSearchModel] = useState('');
@@ -2377,9 +2415,8 @@ function PolicyPastePopup({ onClose, POLICY, workerUrl, onPolicySaved }) {
   const isExtraTab = activeTab === 'extra_dotcom' || activeTab === 'extra_galcams';
   const isGalcamsTab = activeTab === 'extra_galcams';
 
-  return (
-    <NewWindowPortal onClose={onClose} title="📋 정책 직접 편집 (공통 / 추가지원금)" width={1480} height={860}>
-      <div className="flex flex-col h-full bg-white text-gray-800 select-none">
+     const editorContent = (
+    <div className="flex flex-col h-full bg-white text-gray-800 select-none">
         {/* 상단 헤더 */}
         <div className="bg-slate-800 text-white px-4 py-2.5 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
@@ -2602,7 +2639,18 @@ function PolicyPastePopup({ onClose, POLICY, workerUrl, onPolicySaved }) {
           </div>
         </div>
       </div>
-    </NewWindowPortal>
+  );
+
+  if (policyWin && !policyWin.closed) {
+    return portalContainer ? ReactDOM.createPortal(editorContent, portalContainer) : null;
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[9999] p-2">
+      <div className="w-full h-full rounded-xl overflow-hidden shadow-2xl border border-gray-300">
+        {editorContent}
+      </div>
+    </div>
   );
 }
 // ------------------ 재고 복사-붙여넣기 팝업 (DRM 우회용) ------------------
@@ -2846,6 +2894,7 @@ function DraggablePopup({ onClose, onPolicySaved }) {
   const [pwdError, setPwdError] = useState(false);
   const pwdInputRef = useRef(null);
   const [showPolicyPaste, setShowPolicyPaste] = useState(false);
+  const [policyWin, setPolicyWin] = useState(null);
   const [showInventoryPaste, setShowInventoryPaste] = useState(false);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [historyLogs, setHistoryLogs] = useState([]);
@@ -3316,9 +3365,21 @@ const parseExtraSheet = (sheetName, isGalcams) => {
           
                     <div className="flex items-center gap-2">
             {/* 1. 정책 붙여넣기 (보안 우회용) */}
-            <button onClick={() => setShowPolicyPaste(true)} className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-[13px] font-bold transition-colors shadow-md">
-              📋 정책 업로드
-            </button>
+            <button
+  onClick={(e) => {
+    if (policyWin && !policyWin.closed) {
+      policyWin.focus();
+      return;
+    }
+    const currentWin = e.currentTarget.ownerDocument.defaultView || window;
+    const win = currentWin.open('', '', 'width=1480,height=860,left=80,top=50,resizable=yes,scrollbars=yes');
+    setPolicyWin(win || null);
+    setShowPolicyPaste(true);
+  }}
+  className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-[13px] font-bold transition-colors shadow-md"
+>
+  📋 정책 업로드
+</button>
 
                         {/* 2. 재고 텍스트 업로드 */}
             <button onClick={() => setShowInventoryPaste(true)} className="bg-white/20 hover:bg-white/30 text-white px-2.5 py-1.5 rounded text-[13px] font-bold transition-colors shadow-sm">
@@ -3465,8 +3526,14 @@ const parseExtraSheet = (sheetName, isGalcams) => {
 
         {/* 방금 만든 붙여넣기 팝업을 띄우는 곳 */}
         {showPolicyPaste && (
-         <PolicyPastePopup onClose={() => setShowPolicyPaste(false)} POLICY={POLICY} workerUrl={workerUrl} onPolicySaved={onPolicySaved} />
-        )}
+  <PolicyPastePopup
+    onClose={() => { setShowPolicyPaste(false); setPolicyWin(null); }}
+    POLICY={POLICY}
+    workerUrl={workerUrl}
+    onPolicySaved={onPolicySaved}
+    policyWin={policyWin}
+  />
+)}
 
 
 		        {/* 재고 복사-붙여넣기 팝업 띄우는 곳 */}
