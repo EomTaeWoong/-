@@ -2497,8 +2497,8 @@ const payload = { ...basePayload, UPDATED_AT: updatedAt };
                       const { uHighTier, uLowTier } = getTierKeys(model);
                       const isSingleUTier = uHighTier === uLowTier;
                       return (
-                        <tr key={model} className={rIdx % 2 === 0 ? 'bg-white hover:bg-amber-50/40' : 'bg-slate-50/60 hover:bg-amber-50/40'}>
-                          <td className="sticky left-0 z-10 bg-inherit border border-gray-300 px-2 py-1 font-bold text-gray-800 whitespace-nowrap">
+                        <tr key={model} className={rIdx % 2 === 0 ? 'bg-white hover:bg-amber-50' : 'bg-slate-50 hover:bg-amber-50'}>
+  <td className={`sticky left-0 z-10 border border-gray-300 px-2 py-1 font-bold text-gray-800 whitespace-nowrap ${rIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}>
                             <div className="flex items-center justify-between gap-1.5">
                               <span className="truncate">{model}</span>
                               <div className="flex gap-1 shrink-0">
@@ -2552,10 +2552,10 @@ const payload = { ...basePayload, UPDATED_AT: updatedAt };
                       const cObj = draftPolicy.DEVICES[model]?.[activeTab] || {};
                       const isSplit = Boolean(cObj['기기변경'] || cObj['번호이동']);
                       const joinTypes = isSplit ? ['기기변경', '번호이동'] : ['공통'];
-                      const rowBg = mIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70';
+                      const rowBg = mIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50';
 
-                      return joinTypes.map((jt, jIdx) => (
-                        <tr key={`${model}_${jt}`} className={`${rowBg} hover:bg-amber-50/40`}>
+return joinTypes.map((jt, jIdx) => (
+  <tr key={`${model}_${jt}`} className={`${rowBg} hover:bg-amber-50`}>
                           {jIdx === 0 && (
                             <td rowSpan={joinTypes.length} className={`sticky left-0 z-10 ${rowBg} border border-gray-300 px-2 py-1 font-bold text-gray-800 whitespace-nowrap align-middle`}>
                               <div className="flex items-center justify-between gap-1.5">
