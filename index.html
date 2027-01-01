@@ -2053,6 +2053,8 @@ function PolicyPastePopup({ onClose, POLICY, workerUrl, onPolicySaved, policyWin
   const [activeTab, setActiveTab] = useState('extra_dotcom');
   const [searchModel, setSearchModel] = useState('');
   const [draftPolicy, setDraftPolicy] = useState(() => JSON.parse(JSON.stringify(POLICY)));
+  const [baselinePolicy, setBaselinePolicy] = useState(() => JSON.parse(JSON.stringify(POLICY)));
+  const [lastChanged, setLastChanged] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
@@ -2113,6 +2115,8 @@ function PolicyPastePopup({ onClose, POLICY, workerUrl, onPolicySaved, policyWin
           });
         }
         setDraftPolicy(merged);
+        setBaselinePolicy(JSON.parse(JSON.stringify(merged)));
+        setLastChanged(savedData?.LAST_CHANGED || {});
         setLoading(false);
       })
       .catch(err => {
@@ -2166,9 +2170,9 @@ function PolicyPastePopup({ onClose, POLICY, workerUrl, onPolicySaved, policyWin
     { key: 'U+기변_저_선약', short: '기변 저 선약', carrier: 'U', jType: 'CHANGE', uLevel: 'low', contract: 'selective', color: 'bg-emerald-50 text-emerald-700' },
   ];
 
-  // 추가지원금 셀 값 읽기
-  const getExtraVal = (model, col, isGalcams) => {
-    const ex = draftPolicy.DEVICES[model]?.EXTRA || {};
+  // 추가지원금 셀 값 읽기 (비교용 공용 함수 포함)
+  const getExtraValFrom = (policyObj, model, col, isGalcams) => {
+    const ex = policyObj?.DEVICES?.[model]?.EXTRA || {};
     const { ktTier, uHighTier, uLowTier } = getTierKeys(model);
     const suffix = isGalcams ? 'GALCAMS' : 'DOTCOM';
     const blockKey = `${col.carrier}_${col.jType}_${suffix}`;
@@ -2189,6 +2193,8 @@ function PolicyPastePopup({ onClose, POLICY, workerUrl, onPolicySaved, policyWin
     }
     return 0;
   };
+
+  const getExtraVal = (model, col, isGalcams) => getExtraValFrom(draftPolicy, model, col, isGalcams);
 
   // 추가지원금 셀 값 쓰기
   const applyExtraValueToObj = (ex, model, col, isGalcams, num) => {
@@ -2380,6 +2386,95 @@ function PolicyPastePopup({ onClose, POLICY, workerUrl, onPolicySaved, policyWin
     }
   };
 
+  // 변경된 셀 & 단말기명 추출
+  const computeChangedCells = (prevPolicy, nextPolicy) => {
+    const result = {
+      extra_dotcom: { models: {}, cells: {} },
+      extra_galcams: { models: {}, cells: {} },
+      SK_COMMON: { models: {}, cells: {} },
+      KT_COMMON: { models: {}, cells: {} },
+      U_COMMON: { models: {}, cells: {} },
+    };
+    let count = 0;
+
+    // 1. 추가지원금 (닷컴 / 갤캠스) 비교
+    modelList.forEach(model => {
+      extraCols.forEach(col => {
+        const prevDot = Number(getExtraValFrom(prevPolicy, model, col, false) || 0);
+        const nextDot = Number(getExtraValFrom(nextPolicy, model, col, false) || 0);
+        if (prevDot !== nextDot) {
+          result.extra_dotcom.models[model] = true;
+          result.extra_dotcom.cells[`${model}__${col.key}`] = true;
+          count++;
+        }
+
+        const prevGal = Number(getExtraValFrom(prevPolicy, model, col, true) || 0);
+        const nextGal = Number(getExtraValFrom(nextPolicy, model, col, true) || 0);
+        if (prevGal !== nextGal) {
+          result.extra_galcams.models[model] = true;
+          result.extra_galcams.cells[`${model}__${col.key}`] = true;
+          count++;
+        }
+      });
+    });
+
+    // 2. 공통지원금 (SK / KT / U+) 비교
+    const getCommonVal = (policyObj, model, carrierKey, jt, price) => {
+      const cObj = policyObj?.DEVICES?.[model]?.[carrierKey] || {};
+      if (cObj[jt] && cObj[jt][price] !== undefined && cObj[jt][price] !== '') return Number(cObj[jt][price]);
+      if (jt !== '공통' && cObj['공통'] && cObj['공통'][price] !== undefined && cObj['공통'][price] !== '') return Number(cObj['공통'][price]);
+      if (jt === '공통' && cObj['기기변경'] && cObj['기기변경'][price] !== undefined && cObj['기기변경'][price] !== '') return Number(cObj['기기변경'][price]);
+      return null;
+    };
+
+    ['SK_COMMON', 'KT_COMMON', 'U_COMMON'].forEach(carrierKey => {
+      modelList.forEach(model => {
+        const prevObj = prevPolicy?.DEVICES?.[model]?.[carrierKey] || {};
+        const nextObj = nextPolicy?.DEVICES?.[model]?.[carrierKey] || {};
+        const isSplit = Boolean(nextObj['기기변경'] || nextObj['번호이동']);
+        const joinTypes = isSplit ? ['기기변경', '번호이동'] : ['공통'];
+
+        const priceSet = new Set(commonColumns[carrierKey] || []);
+        ['공통', '기기변경', '번호이동'].forEach(k => {
+          Object.keys(prevObj[k] || {}).forEach(p => { const n = Number(p); if (!isNaN(n) && n > 0) priceSet.add(n); });
+          Object.keys(nextObj[k] || {}).forEach(p => { const n = Number(p); if (!isNaN(n) && n > 0) priceSet.add(n); });
+        });
+
+        joinTypes.forEach(jt => {
+          priceSet.forEach(price => {
+            const prevVal = getCommonVal(prevPolicy, model, carrierKey, jt, price);
+            const nextRaw = nextObj[jt]?.[price];
+            const nextVal = (nextRaw === undefined || nextRaw === '') ? null : Number(nextRaw);
+            if (prevVal !== nextVal) {
+              result[carrierKey].models[model] = true;
+              result[carrierKey].cells[`${model}__${jt}__${price}`] = true;
+              count++;
+            }
+          });
+        });
+      });
+    });
+
+    return { result, count };
+  };
+
+  // 강조 색 수동 지우기
+  const handleClearHighlights = async () => {
+    setLastChanged({});
+    const cleared = { ...baselinePolicy, LAST_CHANGED: {} };
+    setBaselinePolicy(cleared);
+    try {
+      await fetch(`${workerUrl}/save-policy`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cleared)
+      });
+      setStatusMsg({ type: 'info', text: '🧹 변경 강조 표시를 초기화했습니다.' });
+    } catch (err) {
+      console.error('강조 초기화 저장 실패:', err);
+    }
+  };
+
   // 서버 저장 & 메인 계산기 즉시 반영
   const handleSave = async () => {
     if (loading || saving) return;
@@ -2389,10 +2484,15 @@ function PolicyPastePopup({ onClose, POLICY, workerUrl, onPolicySaved, policyWin
     try {
       const hasPasteInput = mode === 'paste' && (skCommon.trim() || ktCommon.trim() || uCommon.trim() || extraDotcom.trim() || extraGalcams.trim());
       const basePayload = hasPasteInput ? buildMergedFromPaste(draftPolicy) : draftPolicy;
-const now = new Date();
-const pad = (n) => String(n).padStart(2, '0');
-const updatedAt = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
-const payload = { ...basePayload, UPDATED_AT: updatedAt };
+
+      const { result: diffResult, count: diffCount } = computeChangedCells(baselinePolicy, basePayload);
+      const nextChanged = diffCount > 0 ? diffResult : lastChanged;
+
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const updatedAt = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+      const payload = { ...basePayload, UPDATED_AT: updatedAt, LAST_CHANGED: nextChanged };
 
       const res = await fetch(`${workerUrl}/save-policy`, {
         method: 'POST',
@@ -2403,14 +2503,22 @@ const payload = { ...basePayload, UPDATED_AT: updatedAt };
       await res.json();
 
       setDraftPolicy(payload);
+      setBaselinePolicy(JSON.parse(JSON.stringify(payload)));
+      setLastChanged(nextChanged);
       if (onPolicySaved) onPolicySaved(payload);
-      setStatusMsg({ type: 'success', text: '✅ 서버에 저장되었으며, 메인 계산기에 즉시 반영되었습니다!' });
+      setStatusMsg({
+        type: 'success',
+        text: diffCount > 0
+          ? `✅ ${diffCount}개 항목 저장 완료! 바뀐 셀과 단말기명이 색으로 표시되었습니다.`
+          : '✅ 서버에 저장되었으며, 메인 계산기에 즉시 반영되었습니다!'
+      });
     } catch (err) {
       setStatusMsg({ type: 'error', text: '❌ 저장 실패: ' + err.message });
     } finally {
       setSaving(false);
     }
   };
+    
 
   const tabs = [
     { id: 'extra_dotcom', label: '1. 닷컴 추가지원금', activeCls: 'bg-gray-800 text-white' },
@@ -2454,15 +2562,27 @@ const payload = { ...basePayload, UPDATED_AT: updatedAt };
           <>
             {/* 시트 탭 바 */}
             <div className="flex items-center gap-1.5 px-4 py-2 bg-slate-100 border-b border-gray-200 shrink-0 overflow-x-auto">
-              {tabs.map(t => (
+              {tabs.map(t => {
+                const hasTabChange = Object.keys(lastChanged[t.id]?.models || {}).length > 0;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => { setActiveTab(t.id); setCopiedRow(null); }}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all whitespace-nowrap flex items-center gap-1.5 ${activeTab === t.id ? `${t.activeCls} shadow-sm` : 'bg-white text-gray-600 hover:bg-gray-200 border border-gray-200'}`}
+                  >
+                    <span>{t.label}</span>
+                    {hasTabChange && <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" title="변경된 항목 있음" />}
+                  </button>
+                );
+              })}
+              {Object.values(lastChanged).some(tab => Object.keys(tab?.models || {}).length > 0) && (
                 <button
-                  key={t.id}
-                  onClick={() => { setActiveTab(t.id); setCopiedRow(null); }}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all whitespace-nowrap ${activeTab === t.id ? `${t.activeCls} shadow-sm` : 'bg-white text-gray-600 hover:bg-gray-200 border border-gray-200'}`}
+                  onClick={handleClearHighlights}
+                  className="ml-2 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 whitespace-nowrap"
                 >
-                  {t.label}
+                  🧹 강조 지우기
                 </button>
-              ))}
+              )}
               <span className="ml-auto text-[11px] text-gray-500 whitespace-nowrap">
                 💡 숫자 칸을 클릭하면 전체 선택됩니다. 수정 후 우측 하단 <b>[저장 후 반영하기]</b>를 누르세요.
               </span>
@@ -2496,9 +2616,11 @@ const payload = { ...basePayload, UPDATED_AT: updatedAt };
                     {filteredModels.map((model, rIdx) => {
                       const { uHighTier, uLowTier } = getTierKeys(model);
                       const isSingleUTier = uHighTier === uLowTier;
+                      const isModelChanged = Boolean(lastChanged[activeTab]?.models?.[model]);
+                      const baseBg = rIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50';
                       return (
-                        <tr key={model} className={rIdx % 2 === 0 ? 'bg-white hover:bg-amber-50' : 'bg-slate-50 hover:bg-amber-50'}>
-  <td className={`sticky left-0 z-10 border border-gray-300 px-2 py-1 font-bold text-gray-800 whitespace-nowrap ${rIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}>
+                        <tr key={model} className={`${baseBg} hover:bg-amber-50`}>
+                          <td className={`sticky left-0 z-10 border border-gray-300 px-2 py-1 font-bold whitespace-nowrap ${isModelChanged ? 'bg-amber-200 text-amber-950' : `${baseBg} text-gray-800`}`}>
                             <div className="flex items-center justify-between gap-1.5">
                               <span className="truncate">{model}</span>
                               <div className="flex gap-1 shrink-0">
@@ -2512,8 +2634,9 @@ const payload = { ...basePayload, UPDATED_AT: updatedAt };
                           {extraCols.map(col => {
                             const disabled = col.carrier === 'U' && col.uLevel === 'low' && isSingleUTier;
                             const val = getExtraVal(model, col, isGalcamsTab);
+                            const isCellChanged = Boolean(lastChanged[activeTab]?.cells?.[`${model}__${col.key}`]);
                             return (
-                              <td key={col.key} className={`border border-gray-300 p-0.5 ${disabled ? 'bg-gray-100' : ''}`}>
+                              <td key={col.key} className={`border border-gray-300 p-0.5 ${disabled ? 'bg-gray-100' : isCellChanged ? 'bg-amber-100' : ''}`}>
                                 {disabled ? (
                                   <div className="text-center text-gray-300 py-1">-</div>
                                 ) : (
@@ -2522,7 +2645,7 @@ const payload = { ...basePayload, UPDATED_AT: updatedAt };
                                     value={Number(val || 0).toLocaleString()}
                                     onFocus={e => e.target.select()}
                                     onChange={e => handleExtraChange(model, col, isGalcamsTab, e.target.value)}
-                                    className={`w-full text-right px-1.5 py-1 rounded outline-none focus:bg-yellow-50 focus:ring-1 focus:ring-blue-500 font-mono text-[12px] ${Number(val) > 0 ? 'text-gray-900 font-semibold' : 'text-gray-400'}`}
+                                    className={`w-full text-right px-1.5 py-1 rounded outline-none focus:bg-yellow-50 focus:ring-1 focus:ring-blue-500 font-mono text-[12px] ${isCellChanged ? 'bg-amber-100 text-red-600 font-extrabold' : Number(val) > 0 ? 'bg-transparent text-gray-900 font-semibold' : 'bg-transparent text-gray-400'}`}
                                   />
                                 )}
                               </td>
@@ -2553,11 +2676,12 @@ const payload = { ...basePayload, UPDATED_AT: updatedAt };
                       const isSplit = Boolean(cObj['기기변경'] || cObj['번호이동']);
                       const joinTypes = isSplit ? ['기기변경', '번호이동'] : ['공통'];
                       const rowBg = mIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50';
+                      const isModelChanged = Boolean(lastChanged[activeTab]?.models?.[model]);
 
-return joinTypes.map((jt, jIdx) => (
-  <tr key={`${model}_${jt}`} className={`${rowBg} hover:bg-amber-50`}>
+                      return joinTypes.map((jt, jIdx) => (
+                        <tr key={`${model}_${jt}`} className={`${rowBg} hover:bg-amber-50`}>
                           {jIdx === 0 && (
-                            <td rowSpan={joinTypes.length} className={`sticky left-0 z-10 ${rowBg} border border-gray-300 px-2 py-1 font-bold text-gray-800 whitespace-nowrap align-middle`}>
+                            <td rowSpan={joinTypes.length} className={`sticky left-0 z-10 border border-gray-300 px-2 py-1 font-bold whitespace-nowrap align-middle ${isModelChanged ? 'bg-amber-200 text-amber-950' : `${rowBg} text-gray-800`}`}>
                               <div className="flex items-center justify-between gap-1.5">
                                 <span className="truncate">{model}</span>
                                 <button
@@ -2584,15 +2708,16 @@ return joinTypes.map((jt, jIdx) => (
                           {commonColumns[activeTab].map(price => {
                             const raw = cObj[jt]?.[price];
                             const display = (raw === undefined || raw === '') ? '' : Number(raw).toLocaleString();
+                            const isCellChanged = Boolean(lastChanged[activeTab]?.cells?.[`${model}__${jt}__${price}`]);
                             return (
-                              <td key={price} className="border border-gray-300 p-0.5">
+                              <td key={price} className={`border border-gray-300 p-0.5 ${isCellChanged ? 'bg-amber-100' : ''}`}>
                                 <input
                                   type="text"
                                   value={display}
                                   placeholder="-"
                                   onFocus={e => e.target.select()}
                                   onChange={e => handleCommonChange(model, activeTab, jt, price, e.target.value)}
-                                  className={`w-full text-right px-1.5 py-1 rounded outline-none focus:bg-yellow-50 focus:ring-1 focus:ring-blue-500 font-mono text-[12px] ${display !== '' && raw > 0 ? 'text-gray-900 font-semibold' : 'text-gray-400'}`}
+                                  className={`w-full text-right px-1.5 py-1 rounded outline-none focus:bg-yellow-50 focus:ring-1 focus:ring-blue-500 font-mono text-[12px] ${isCellChanged ? 'bg-amber-100 text-red-600 font-extrabold' : display !== '' && raw > 0 ? 'bg-transparent text-gray-900 font-semibold' : 'bg-transparent text-gray-400'}`}
                                 />
                               </td>
                             );
